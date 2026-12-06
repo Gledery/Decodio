@@ -72,11 +72,12 @@ window.Decodio = window.Decodio || { state: {} };
     }
 
     function musicIcon() {
+        // Lucide "music"（lucide-static，ISC）
         const svg = svgEl('svg', { 'class': 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
         svg.append(
-            svgEl('path', { d: 'M9 18V5l12-2v13' }),
-            svgEl('circle', { cx: '6', cy: '18', r: '3' }),
-            svgEl('circle', { cx: '18', cy: '16', r: '3' })
+            svgEl('path', { d: 'M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19' }),
+            svgEl('circle', { cx: '18', cy: '16', r: '3' }),
+            svgEl('circle', { cx: '6', cy: '19', r: '3' })
         );
         return svg;
     }
@@ -107,10 +108,11 @@ window.Decodio = window.Decodio || { state: {} };
         download.setAttribute('aria-label', '下载 ' + item.name);
         download.hidden = true;
         const dlIcon = svgEl('svg', { 'class': 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+        // Lucide "download"
         dlIcon.append(
+            svgEl('path', { d: 'M12 15V3' }),
             svgEl('path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }),
-            svgEl('path', { d: 'm7 10 5 5 5-5' }),
-            svgEl('path', { d: 'M12 15V3' })
+            svgEl('path', { d: 'm7 10 5 5 5-5' })
         );
         download.appendChild(dlIcon);
 
@@ -118,6 +120,7 @@ window.Decodio = window.Decodio || { state: {} };
         remove.type = 'button';
         remove.title = '移除';
         remove.setAttribute('aria-label', '移除 ' + item.name);
+        // Lucide "x"
         const xIcon = svgEl('svg', { 'class': 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
         xIcon.append(
             svgEl('path', { d: 'M18 6 6 18' }),

@@ -49,7 +49,7 @@
 
     @media (hover: hover) {
         .entry-card:hover {
-            transform: translateY(-2px);
+            transform: translateY(-6px);
             border-color: var(--accent-color);
             border-style: solid;
             background-color: color-mix(in srgb, var(--accent-color) 6%, var(--bg-primary));
@@ -61,12 +61,12 @@
         }
     }
 
+    /* 拖拽悬停态沿用 PhasWer 拖拽区范式：实线 + 底色 + 轻微放大 */
     .entry-card.dragover {
-        transform: translateY(-2px);
+        transform: scale(1.01);
         border-color: var(--accent-color);
         border-style: solid;
         background-color: color-mix(in srgb, var(--accent-color) 10%, var(--bg-primary));
-        box-shadow: var(--shadow-lg), var(--glass-edge-glow-elevated);
     }
 
     .entry-card:active {
@@ -276,15 +276,6 @@
         box-shadow: var(--shadow-md), var(--glass-edge-glow);
     }
 
-    .about-logo {
-        width: 64px;
-        height: 64px;
-        border-radius: var(--radius-sm);
-        object-fit: contain;
-        flex-shrink: 0;
-        transition: transform var(--time-normal) ease;
-    }
-
     .about-avatar,
     .about-site-logo {
         width: 44px;
@@ -300,10 +291,6 @@
     .about-site-logo { object-fit: contain; }
 
     @media (hover: hover) {
-        .about-info-card:hover .about-logo {
-            transform: scale(1.08) rotate(2deg);
-        }
-
         a.about-card:hover .about-avatar,
         a.about-card:hover .about-site-logo {
             transform: scale(1.06) rotate(2deg);
@@ -461,20 +448,6 @@
     <header class="site-header">
         <div class="site-header-inner">
             <a class="brand" href="index.html" aria-label="Decodio 首页">
-                <svg class="brand-logo" viewBox="0 0 88 88" aria-hidden="true">
-                    <defs>
-                        <linearGradient id="brand-grad" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0" stop-color="#5b6ee1"/>
-                            <stop offset="1" stop-color="#8b5cf6"/>
-                        </linearGradient>
-                    </defs>
-                    <rect x="6" y="6" width="76" height="76" rx="22" fill="url(#brand-grad)"/>
-                    <g fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M36 62V30l20-4v32"/>
-                        <circle cx="30" cy="62" r="6" fill="#ffffff" stroke="none"/>
-                        <circle cx="50" cy="58" r="6" fill="#ffffff" stroke="none"/>
-                    </g>
-                </svg>
                 <span class="brand-name">Decodio</span>
             </a>
             <nav class="site-nav" aria-label="页面导航">
@@ -489,7 +462,7 @@
         <a class="entry-card glass-effect" href="unlock.html" id="unlock-entry" aria-label="音乐解锁：拖入文件或点击进入">
             <div class="entry-head">
                 <div class="entry-icon" aria-hidden="true">
-                    <svg class="icon" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"/><circle cx="18" cy="16" r="3"/><circle cx="6" cy="19" r="3"/></svg>
                 </div>
                 <div>
                     <div class="entry-title-row">
@@ -508,8 +481,8 @@
                 <span class="fmt">flac</span>
             </div>
             <p class="entry-hint">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
-                <span id="entry-hint-text">把加密文件拖到这张卡片，直接开始解码</span>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
+                <span id="entry-hint-text">拖入加密音频，自动进入解码台</span>
             </p>
         </a>
 
@@ -518,12 +491,12 @@
             <p class="more-tools-label">更多工具</p>
             <div class="mini-tool-row">
                 <div class="mini-tool" aria-disabled="true">
-                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5a2 2 0 0 0-2.8 0L6 20"/></svg>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
                     <span>图片转换</span>
                     <span class="mini-tool-badge">规划中</span>
                 </div>
                 <div class="mini-tool" aria-disabled="true">
-                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
                     <span>媒体转换</span>
                     <span class="mini-tool-badge">规划中</span>
                 </div>
@@ -536,20 +509,6 @@
             <div class="about-grid">
                 <!-- 项目主卡 -->
                 <div class="about-card about-info-card">
-                    <svg class="about-logo" viewBox="0 0 88 88" aria-hidden="true">
-                        <defs>
-                            <linearGradient id="card-logo-grad" x1="0" y1="0" x2="1" y2="1">
-                                <stop offset="0" stop-color="#5b6ee1"/>
-                                <stop offset="1" stop-color="#8b5cf6"/>
-                            </linearGradient>
-                        </defs>
-                        <rect x="6" y="6" width="76" height="76" rx="22" fill="url(#card-logo-grad)"/>
-                        <g fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M36 62V30l20-4v32"/>
-                            <circle cx="30" cy="62" r="6" fill="#ffffff" stroke="none"/>
-                            <circle cx="50" cy="58" r="6" fill="#ffffff" stroke="none"/>
-                        </g>
-                    </svg>
                     <div class="about-card-body">
                         <div class="about-card-title">
                             <strong class="about-name">Decodio</strong>
@@ -572,11 +531,11 @@
                                 <span>更新日志</span>
                             </a>
                             <a class="about-link-btn" href="README.md" title="查看项目说明">
-                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
                                 <span>项目说明</span>
                             </a>
                             <a class="about-link-btn" href="LICENSE" title="查看许可证">
-                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>
+                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/></svg>
                                 <span>License</span>
                             </a>
                         </div>
@@ -622,7 +581,7 @@
 
         const card = document.getElementById('unlock-entry');
         const hintText = document.getElementById('entry-hint-text');
-        const HINT_IDLE = '把加密文件拖到这张卡片，直接开始解码';
+        const HINT_IDLE = '拖入加密音频，自动进入解码台';
         let staging = false;
         let dragDepth = 0;
 
@@ -645,7 +604,7 @@
             // 暂存可用才写入；不可用（Firefox file://）直接普通跳转
             if (window.Decodio.handoff && await window.Decodio.handoff.available()) {
                 card.classList.add('is-staging');
-                hintText.textContent = '正在暂存 ' + files.length + ' 个文件…';
+                hintText.textContent = '已接收 ' + files.length + ' 个文件，正在打开解码台…';
                 try {
                     await window.Decodio.handoff.stage(files);
                 } catch (err) {

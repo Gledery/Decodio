@@ -1,9 +1,10 @@
 /* =========================================
    Decodio 基础层 — css/base.css
-   —— 重置 / body / 壁纸系统 / 玻璃效果 / 入场动画
+   —— 重置 / body / 壁纸系统（静态光斑）/ 玻璃效果 / 入场动画
    —— 单行页头（品牌 + 页面名 + 导航）/ 滚动条 / 无障碍兜底 / 通用图标
    —— 加载顺序：tokens.css → 本文件 → 页面私有样式
    —— 各页面通过 :root 覆盖 --shell-width 对齐内容宽度
+   —— 图标一律取自 Lucide 官方 SVG 内联（lucide-static，ISC），不手绘
    ========================================= */
 
 /* ----------
@@ -59,7 +60,7 @@ img {
 }
 
 /* ----------
-   2. 壁纸系统：渐变底 + 双光斑缓浮
+   2. 壁纸系统：渐变底 + 静态双光斑
    ---------- */
 .wallpaper-layer {
     position: fixed;
@@ -73,11 +74,7 @@ img {
 .wallpaper-layer .blob {
     position: absolute;
     border-radius: 50%;
-    will-change: transform;
-    animation: blob-float 22s ease-in-out infinite;
     transform: translate3d(-50%, -50%, 0);
-    backface-visibility: hidden;
-    perspective: 1000px;
 }
 
 .wallpaper-layer .blob-1 {
@@ -86,7 +83,6 @@ img {
     background: radial-gradient(circle, var(--blob-c1) 0%, transparent 60%);
     top: 25%;
     left: 45%;
-    animation-delay: -3s;
 }
 
 .wallpaper-layer .blob-2 {
@@ -95,14 +91,6 @@ img {
     background: radial-gradient(circle, var(--blob-c2) 0%, transparent 60%);
     top: 30%;
     left: 55%;
-    animation-delay: -14s;
-}
-
-@keyframes blob-float {
-    0%, 100% { transform: translate3d(-50%, -50%, 0) scale(0.7) rotate(0deg); }
-    25%      { transform: translate3d(-45%, -55%, 0) scale(0.8) rotate(8deg); }
-    50%      { transform: translate3d(-55%, -45%, 0) scale(0.75) rotate(-6deg); }
-    75%      { transform: translate3d(-48%, -52%, 0) scale(0.85) rotate(4deg); }
 }
 
 /* ----------
@@ -159,14 +147,6 @@ img {
     transition: transform var(--time-fast) var(--easing-elastic);
 }
 
-.brand-logo {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    box-shadow: var(--shadow-sm);
-    display: block;
-}
-
 .brand-name {
     font-size: 16.5px;
     font-weight: 700;
@@ -181,7 +161,7 @@ img {
 }
 
 .brand:active {
-    transform: scale(0.9);
+    transform: scale(0.85);
 }
 
 .crumb-divider {
@@ -269,9 +249,5 @@ img {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
-    }
-
-    .wallpaper-layer .blob {
-        animation: none;
     }
 }
