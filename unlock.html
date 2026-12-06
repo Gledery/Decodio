@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="css/base.css">
     <!--
       音乐解锁工作台：kgm / kgma / vpr → mp3 / flac
-      拖拽区是首屏主角，队列紧随其后；解码核心尚未接入（见 js/unlock.js）
+      拖拽区是首屏主角，队列紧随其后；解码核心在 js/decoder.js（掩码表 js/key-tables.js）
       首页拖来的文件经 handoff.js 读回后自动入队
       许可：GPL-3.0，与主项目一致
     -->
@@ -298,13 +298,6 @@
         transform: scale(0.85);
     }
 
-    .core-hint {
-        margin-top: 14px;
-        font-size: 12px;
-        line-height: 1.6;
-        color: var(--text-muted);
-    }
-
     /* =========================================
        5. 响应式
        ========================================= */
@@ -365,10 +358,10 @@
 
         <!-- 文件队列 -->
         <div class="file-queue" id="file-queue" hidden></div>
-
-        <p class="core-hint">解码核心施工中，文件会先在列表里排队</p>
     </main>
 
+    <script src="js/key-tables.js"></script>
+    <script src="js/decoder.js"></script>
     <script src="js/handoff.js"></script>
     <script src="js/unlock.js"></script>
 </body>

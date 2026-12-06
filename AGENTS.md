@@ -61,6 +61,7 @@
 - **git 操作全部由维护者在 GitHub Desktop 手动完成，Agent 不自动 commit / push**
 - **一步一个 commit，一个 commit 只做一件事**；完成后 Agent 主动给中文 commit 标题建议
 - **开发节奏：一次只做一个点，逐个审核**
+- **changelog 只在发版时更新**：日常修复、小改动不逐条写 changelog.js，攒到发版一起整理
 - **格式：`类别：简述`**（全角冒号），类别与未来的 changelog 同表：
 
   | 类别 | 含义 |
@@ -99,7 +100,7 @@
 
 - [x] 方案讨论与全部确认（路线 / 命名 / 许可证 / 自用定位）
 - [x] 仓库建立 + Publish + 初始化 commit（许可证、.gitignore、README、本文档）
-- [ ] 解码核心 JS（kgm / vpr → mp3 / flac）
+- [x] 解码核心 JS（kgm / vpr → mp3 / flac）
+- [x] UI 页面（index 卡片导航 + 解锁工具页）
 - [ ] exe 保真校验
-- [ ] UI 页面（index 卡片导航 + 解锁工具页）
 - [ ] 打磨（深浅色 / Kaomoji / 空态）
