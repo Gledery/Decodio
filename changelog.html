@@ -18,7 +18,7 @@
        ========================================= */
     .changelog-main {
         width: calc(var(--shell-width) + 64px);
-        max-width: 94%;
+        max-width: calc(100% - 64px);
         margin: 32px auto 60px;
         display: flex;
         flex-direction: column;
@@ -32,6 +32,10 @@
         animation: enter-fade-up var(--time-slow) var(--easing-enter) forwards;
     }
 
+    @media (max-width: 640px) {
+        .changelog-main { max-width: calc(100% - 40px); }
+    }
+
     .changelog-hero {
         text-align: center;
         margin: 30px auto 0;
@@ -39,7 +43,7 @@
         padding: 30px;
         opacity: 0;
         transform: translateY(40px);
-        transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.4, 1), transform 0.8s cubic-bezier(0.2, 0.8, 0.4, 1);
+        transition: opacity var(--time-slow) var(--easing-enter), transform var(--time-slow) var(--easing-enter);
     }
 
     .changelog-hero.animate-in {
@@ -83,7 +87,7 @@
         flex-shrink: 0;
         position: sticky;
         top: 24px;
-        max-height: calc(100vh - 120px);
+        max-height: calc(100vh - 48px);
         overflow-y: auto;
         scrollbar-width: none;
         overscroll-behavior: contain;
@@ -101,7 +105,7 @@
         align-items: center;
         gap: 8px;
         padding: 7px 12px;
-        border-radius: 14px;
+        border-radius: var(--radius-sm);
         font-size: 15px;
         font-weight: 500;
         color: var(--text-primary);

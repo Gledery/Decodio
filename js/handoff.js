@@ -30,7 +30,8 @@ window.Decodio = window.Decodio || { state: {} };
             request.onupgradeneeded = () => {
                 const db = request.result;
                 if (!db.objectStoreNames.contains(STORE_FILES)) {
-                    db.createObjectStore(STORE_FILES);
+                    // 自动递增主键：put(file) 不带 key 才合法（File 本身作为值存取）
+                    db.createObjectStore(STORE_FILES, { autoIncrement: true });
                 }
             };
             request.onsuccess = () => resolve(request.result);
