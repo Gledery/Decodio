@@ -2,10 +2,10 @@
    unlock.js — 音乐解锁工作台：队列与交互
    —— 职责：文件入队与校验（等待 / 超限 / 格式）/ 队列渲染与状态更新
             / 开始解码 / 移除与清空 / 读取首页暂存的文件
-   —— 解码核心尚未接入：decryptItem() 预留 DecodioCore.decrypt(file) 接缝，
-      约定返回 { blob, ext, name? }；核心接入后完成态文件自动可下载，
-      当前点击开始解码会得到明确的失败提示
-   —— 加载顺序：unlock.html 中先加载 handoff.js 再加载本文件
+   —— 解码走 DecodioCore.decrypt(file)（js/decoder.js），约定返回
+      { blob, ext, name }；完成态文件自动可下载
+   —— 加载顺序：unlock.html 中先加载 key-tables.js / decoder.js / handoff.js，
+      最后加载本文件
    —— 全局状态收拢在 Decodio.state，不新增裸全局变量
    ========================================= */
 
@@ -14,7 +14,9 @@ window.Decodio = window.Decodio || { state: {} };
 (function () {
     'use strict';
 
-    const ACCEPT_EXTS = ['kgm', 'kgma', 'vpr'];
+    const MARKER_EXTS = ['kgm', 'kgma', 'vpr'];
+    // 酷狗新版导出是双后缀（如 xxx.kgm.flac）：先剥真实格式后缀，再看加密标记
+    const INNER_FORMAT_EXTS = ['flac', 'mp3', 'ogg', 'm4a', 'wav', 'ape', 'aac', 'wma'];
     const MAX_FILE_SIZE = 64 * 1024 * 1024; // 64 MiB，与解码核心约定的一致上限
     const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -45,6 +47,17 @@ window.Decodio = window.Decodio || { state: {} };
     function getExt(name) {
         const dot = name.lastIndexOf('.');
         return dot === -1 ? '' : name.slice(dot + 1).toLowerCase();
+    }
+
+    // 识别加密标记后缀：xxx.kgm.flac → kgm，xxx.vpr → vpr
+    function markerExt(name) {
+        let n = name.toLowerCase();
+        const lastDot = n.lastIndexOf('.');
+        if (lastDot !== -1 && INNER_FORMAT_EXTS.includes(n.slice(lastDot + 1))) {
+            n = n.slice(0, lastDot);
+        }
+        const dot = n.lastIndexOf('.');
+        return dot === -1 ? '' : n.slice(dot + 1);
     }
 
     function baseName(name) {
@@ -183,7 +196,7 @@ window.Decodio = window.Decodio || { state: {} };
             };
             if (file.size > MAX_FILE_SIZE) {
                 item.status = 'toobig';
-            } else if (!ACCEPT_EXTS.includes(ext)) {
+            } else if (!MARKER_EXTS.includes(markerExt(file.name))) {
                 item.status = 'failed';
                 item.reason = '仅支持 kgm / kgma / vpr';
             }
@@ -246,7 +259,7 @@ window.Decodio = window.Decodio || { state: {} };
         if (window.DecodioCore && typeof window.DecodioCore.decrypt === 'function') {
             return window.DecodioCore.decrypt(file);
         }
-        return Promise.reject(new Error('解码核心尚未接入'));
+        return Promise.reject(new Error('解码核心未加载'));
     }
 
     async function startDecode() {
@@ -329,6 +342,6 @@ window.Decodio = window.Decodio || { state: {} };
             .then((files) => {
                 if (files && files.length) addFiles(files);
             })
-            .catch(() => {});
+            .catch((err) => console.warn('暂存读取失败：', err));
     }
 })();

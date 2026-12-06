@@ -14,7 +14,9 @@ window.Decodio = window.Decodio || { state: {} };
     'use strict';
 
     const DB_NAME = 'decodio';
-    const DB_VERSION = 1;
+    // v2：v1 时期残留过结构不兼容的 files store（autoIncrement bug），
+    // 升级时删除重建；只升版本号才能让 onupgradeneeded 重新跑起来
+    const DB_VERSION = 2;
     const STORE_FILES = 'files';
 
     let dbPromise = null;
@@ -29,12 +31,18 @@ window.Decodio = window.Decodio || { state: {} };
             const request = indexedDB.open(DB_NAME, DB_VERSION);
             request.onupgradeneeded = () => {
                 const db = request.result;
-                if (!db.objectStoreNames.contains(STORE_FILES)) {
-                    // 自动递增主键：put(file) 不带 key 才合法（File 本身作为值存取）
-                    db.createObjectStore(STORE_FILES, { autoIncrement: true });
+                if (db.objectStoreNames.contains(STORE_FILES)) {
+                    db.deleteObjectStore(STORE_FILES);
                 }
+                // 自动递增主键：put(file) 不带 key 才合法（File 本身作为值存取）
+                db.createObjectStore(STORE_FILES, { autoIncrement: true });
             };
-            request.onsuccess = () => resolve(request.result);
+            request.onsuccess = () => {
+                const db = request.result;
+                // 旧标签页在新版本请求升级时主动让路，避免 onblocked 卡死
+                db.onversionchange = () => db.close();
+                resolve(db);
+            };
             request.onerror = () => reject(request.error || new Error('IndexedDB 打开失败'));
             request.onblocked = () => reject(new Error('IndexedDB 被占用'));
         }).catch((err) => {
