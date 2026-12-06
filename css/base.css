@@ -1,0 +1,277 @@
+/* =========================================
+   Decodio 基础层 — css/base.css
+   —— 重置 / body / 壁纸系统 / 玻璃效果 / 入场动画
+   —— 单行页头（品牌 + 页面名 + 导航）/ 滚动条 / 无障碍兜底 / 通用图标
+   —— 加载顺序：tokens.css → 本文件 → 页面私有样式
+   —— 各页面通过 :root 覆盖 --shell-width 对齐内容宽度
+   ========================================= */
+
+/* ----------
+   1. 基础重置
+   ---------- */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: inherit;
+}
+
+html { font-size: 16px; }
+
+body {
+    font-family: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    color: var(--text-primary);
+    background: var(--gradient-page);
+    background-attachment: fixed;
+}
+
+button {
+    border: none;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+    color: inherit;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+img {
+    -webkit-user-drag: none;
+    user-select: none;
+}
+
+::selection {
+    background: color-mix(in srgb, var(--accent-color) 35%, transparent);
+    color: inherit;
+}
+
+:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent-color) 65%, transparent);
+    outline-offset: 2px;
+}
+
+/* ----------
+   2. 壁纸系统：渐变底 + 双光斑缓浮
+   ---------- */
+.wallpaper-layer {
+    position: fixed;
+    inset: 0;
+    z-index: -3;
+    overflow: hidden;
+    background: var(--gradient-page);
+    contain: strict;
+}
+
+.wallpaper-layer .blob {
+    position: absolute;
+    border-radius: 50%;
+    will-change: transform;
+    animation: blob-float 22s ease-in-out infinite;
+    transform: translate3d(-50%, -50%, 0);
+    backface-visibility: hidden;
+    perspective: 1000px;
+}
+
+.wallpaper-layer .blob-1 {
+    width: 40vmax;
+    height: 40vmax;
+    background: radial-gradient(circle, var(--blob-c1) 0%, transparent 60%);
+    top: 25%;
+    left: 45%;
+    animation-delay: -3s;
+}
+
+.wallpaper-layer .blob-2 {
+    width: 35vmax;
+    height: 35vmax;
+    background: radial-gradient(circle, var(--blob-c2) 0%, transparent 60%);
+    top: 30%;
+    left: 55%;
+    animation-delay: -14s;
+}
+
+@keyframes blob-float {
+    0%, 100% { transform: translate3d(-50%, -50%, 0) scale(0.7) rotate(0deg); }
+    25%      { transform: translate3d(-45%, -55%, 0) scale(0.8) rotate(8deg); }
+    50%      { transform: translate3d(-55%, -45%, 0) scale(0.75) rotate(-6deg); }
+    75%      { transform: translate3d(-48%, -52%, 0) scale(0.85) rotate(4deg); }
+}
+
+/* ----------
+   3. 玻璃效果 + 入场动画
+   ---------- */
+.glass-effect {
+    background-color: var(--bg-primary);
+    backdrop-filter: saturate(var(--saturation-amount)) blur(var(--blur-amount));
+    -webkit-backdrop-filter: saturate(var(--saturation-amount)) blur(var(--blur-amount));
+    border: var(--border-glass);
+    box-shadow: var(--glass-edge-glow);
+    opacity: var(--glass-opacity);
+    --enter-target-opacity: var(--glass-opacity);
+}
+
+@keyframes enter-fade-up {
+    from { opacity: 0; transform: translateY(40px); }
+    to   { opacity: var(--enter-target-opacity, 1); transform: translateY(0); }
+}
+
+/* ----------
+   4. 通用图标（内联 SVG 用，不依赖外部 sprite）
+   ---------- */
+.icon {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--icon-stroke);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+/* ----------
+   5. 单行页头：品牌标识 + 页面名 + 右侧导航
+   ---------- */
+.site-header {
+    padding-top: 28px;
+}
+
+.site-header-inner {
+    max-width: calc(var(--shell-width, 880px) + 64px);
+    margin: 0 auto;
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: var(--radius-pill);
+    transition: transform var(--time-fast) var(--easing-elastic);
+}
+
+.brand-logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    box-shadow: var(--shadow-sm);
+    display: block;
+}
+
+.brand-name {
+    font-size: 16.5px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    color: var(--text-primary);
+}
+
+@media (hover: hover) {
+    .brand:hover {
+        transform: scale(1.05);
+    }
+}
+
+.brand:active {
+    transform: scale(0.9);
+}
+
+.crumb-divider {
+    width: 1px;
+    height: 16px;
+    background: var(--divider-color);
+}
+
+.crumb {
+    font-size: 13.5px;
+    color: var(--text-muted);
+}
+
+.site-nav {
+    margin-left: auto;
+    display: flex;
+    gap: 6px;
+}
+
+.nav-link {
+    padding: 7px 14px;
+    border-radius: var(--radius-pill);
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    transition: color var(--time-fast) var(--easing-standard),
+                background-color var(--time-fast) var(--easing-standard),
+                transform var(--time-fast) var(--easing-elastic);
+}
+
+@media (hover: hover) {
+    .nav-link:hover {
+        color: var(--accent-color);
+        background: color-mix(in srgb, var(--accent-color) 8%, transparent);
+    }
+}
+
+.nav-link:active {
+    transform: scale(0.85);
+}
+
+.nav-link[aria-current="page"] {
+    color: var(--accent-color);
+    font-weight: 600;
+}
+
+@media (max-width: 640px) {
+    .site-header-inner {
+        padding: 0 20px;
+    }
+
+    .crumb-divider,
+    .crumb {
+        display: none;
+    }
+}
+
+/* ----------
+   6. 滚动条
+   ---------- */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--bg-active);
+    border-radius: var(--radius-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+}
+
+/* ----------
+   7. 无障碍：尊重动效偏好
+   ---------- */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    .wallpaper-layer .blob {
+        animation: none;
+    }
+}

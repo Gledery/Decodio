@@ -1,0 +1,331 @@
+/* =========================================
+   unlock.js — 音乐解锁工作台：队列与交互
+   —— 职责：文件入队与校验（等待 / 超限 / 格式）/ 队列渲染与状态更新
+            / 开始解码 / 移除与清空 / 读取首页暂存的文件
+   —— 解码核心尚未接入：decryptItem() 预留 DecodioCore.decrypt(file) 接缝，
+      约定返回 { blob, ext, name? }；核心接入后完成态文件自动可下载，
+      当前点击开始解码会得到明确的失败提示
+   —— 加载顺序：unlock.html 中先加载 handoff.js 再加载本文件
+   —— 全局状态收拢在 Decodio.state，不新增裸全局变量
+   ========================================= */
+
+window.Decodio = window.Decodio || { state: {} };
+
+(function () {
+    'use strict';
+
+    const ACCEPT_EXTS = ['kgm', 'kgma', 'vpr'];
+    const MAX_FILE_SIZE = 64 * 1024 * 1024; // 64 MiB，与解码核心约定的一致上限
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    const STATUS_TEXT = {
+        waiting: '等待中',
+        working: '解码中',
+        done: '已完成',
+        failed: '失败',
+        toobig: '超过 64 MiB'
+    };
+
+    Decodio.state.unlock = { queue: [], seq: 0, working: false };
+
+    const queueEl = document.getElementById('file-queue');
+    const actionsEl = document.getElementById('workbench-actions');
+    const summaryEl = document.getElementById('queue-summary');
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const btnDecode = document.getElementById('btn-decode');
+    const btnClear = document.getElementById('btn-clear');
+
+    let dragDepth = 0;
+
+    /* ----------
+       工具函数
+       ---------- */
+
+    function getExt(name) {
+        const dot = name.lastIndexOf('.');
+        return dot === -1 ? '' : name.slice(dot + 1).toLowerCase();
+    }
+
+    function baseName(name) {
+        const dot = name.lastIndexOf('.');
+        return dot === -1 ? name : name.slice(0, dot);
+    }
+
+    function formatSize(bytes) {
+        if (bytes >= 1024 * 1024) return (bytes / 1024 / 1024).toFixed(2) + ' MB';
+        if (bytes >= 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return bytes + ' B';
+    }
+
+    function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    }
+
+    function svgEl(tag, attrs) {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const key in attrs) node.setAttribute(key, attrs[key]);
+        return node;
+    }
+
+    function musicIcon() {
+        const svg = svgEl('svg', { 'class': 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+        svg.append(
+            svgEl('path', { d: 'M9 18V5l12-2v13' }),
+            svgEl('circle', { cx: '6', cy: '18', r: '3' }),
+            svgEl('circle', { cx: '18', cy: '16', r: '3' })
+        );
+        return svg;
+    }
+
+    /* ----------
+       队列行
+       ---------- */
+
+    function buildRow(item) {
+        const row = el('div', 'file-item');
+        row.dataset.id = item.id;
+        row.appendChild(musicIcon());
+
+        const info = el('div', 'file-info');
+        const name = el('span', 'file-name', item.name);
+        name.title = item.name;
+        const meta = el('span', 'file-meta');
+        meta.appendChild(el('span', 'file-size', formatSize(item.size)));
+        meta.appendChild(el('span', 'file-reason'));
+        info.append(name, meta);
+        row.appendChild(info);
+
+        const badge = el('span', 'file-badge');
+
+        const download = document.createElement('a');
+        download.className = 'file-btn file-download';
+        download.title = '下载';
+        download.setAttribute('aria-label', '下载 ' + item.name);
+        download.hidden = true;
+        const dlIcon = svgEl('svg', { 'class': 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+        dlIcon.append(
+            svgEl('path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }),
+            svgEl('path', { d: 'm7 10 5 5 5-5' }),
+            svgEl('path', { d: 'M12 15V3' })
+        );
+        download.appendChild(dlIcon);
+
+        const remove = el('button', 'file-btn file-remove');
+        remove.type = 'button';
+        remove.title = '移除';
+        remove.setAttribute('aria-label', '移除 ' + item.name);
+        const xIcon = svgEl('svg', { 'class': 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+        xIcon.append(
+            svgEl('path', { d: 'M18 6 6 18' }),
+            svgEl('path', { d: 'm6 6 12 12' })
+        );
+        remove.appendChild(xIcon);
+        remove.addEventListener('click', () => removeItem(item));
+
+        row.append(badge, download, remove);
+        item.el = row;
+        updateRow(item);
+        return row;
+    }
+
+    function updateRow(item) {
+        const row = item.el;
+        const badge = row.querySelector('.file-badge');
+        badge.dataset.status = item.status;
+        badge.textContent = STATUS_TEXT[item.status];
+
+        const reason = row.querySelector('.file-reason');
+        reason.textContent = item.reason ? '· ' + item.reason : '';
+
+        const download = row.querySelector('.file-download');
+        if (item.status === 'done') {
+            download.href = item.url;
+            download.download = item.outName;
+            download.hidden = false;
+        } else {
+            download.hidden = true;
+        }
+
+        row.querySelector('.file-remove').hidden = item.status === 'working';
+    }
+
+    /* ----------
+       入队与移除
+       ---------- */
+
+    function addFiles(fileList) {
+        let added = false;
+        for (const file of fileList) {
+            const dup = Decodio.state.unlock.queue.some(
+                (item) => item.name === file.name && item.size === file.size
+            );
+            if (dup) continue;
+
+            const ext = getExt(file.name);
+            const item = {
+                id: ++Decodio.state.unlock.seq,
+                file: file,
+                name: file.name,
+                size: file.size,
+                ext: ext,
+                status: 'waiting',
+                reason: '',
+                url: '',
+                outName: '',
+                el: null
+            };
+            if (file.size > MAX_FILE_SIZE) {
+                item.status = 'toobig';
+            } else if (!ACCEPT_EXTS.includes(ext)) {
+                item.status = 'failed';
+                item.reason = '仅支持 kgm / kgma / vpr';
+            }
+            Decodio.state.unlock.queue.push(item);
+            queueEl.appendChild(buildRow(item));
+            added = true;
+        }
+        if (added) refresh();
+    }
+
+    function removeItem(item) {
+        if (item.url) URL.revokeObjectURL(item.url);
+        const queue = Decodio.state.unlock.queue;
+        const index = queue.indexOf(item);
+        if (index !== -1) queue.splice(index, 1);
+        if (item.el) item.el.remove();
+        refresh();
+    }
+
+    function clearAll() {
+        for (const item of Decodio.state.unlock.queue) {
+            if (item.url) URL.revokeObjectURL(item.url);
+            if (item.el) item.el.remove();
+        }
+        Decodio.state.unlock.queue.length = 0;
+        refresh();
+    }
+
+    /* ----------
+       汇总与按钮状态
+       ---------- */
+
+    function buildSummary(queue) {
+        const counts = { waiting: 0, working: 0, done: 0, failed: 0, toobig: 0 };
+        queue.forEach((item) => { counts[item.status] += 1; });
+        const parts = ['共 ' + queue.length + ' 个'];
+        if (counts.waiting) parts.push('等待 ' + counts.waiting);
+        if (counts.working) parts.push('解码中 ' + counts.working);
+        if (counts.done) parts.push('完成 ' + counts.done);
+        if (counts.failed) parts.push('失败 ' + counts.failed);
+        if (counts.toobig) parts.push('超限 ' + counts.toobig);
+        return parts.join(' · ');
+    }
+
+    function refresh() {
+        const state = Decodio.state.unlock;
+        queueEl.hidden = state.queue.length === 0;
+        actionsEl.hidden = state.queue.length === 0;
+        const waiting = state.queue.filter((item) => item.status === 'waiting').length;
+        btnDecode.disabled = state.working || waiting === 0;
+        btnClear.disabled = state.working || state.queue.length === 0;
+        summaryEl.textContent = buildSummary(state.queue);
+    }
+
+    /* ----------
+       解码
+       ---------- */
+
+    function decryptItem(file) {
+        if (window.DecodioCore && typeof window.DecodioCore.decrypt === 'function') {
+            return window.DecodioCore.decrypt(file);
+        }
+        return Promise.reject(new Error('解码核心尚未接入'));
+    }
+
+    async function startDecode() {
+        const state = Decodio.state.unlock;
+        if (state.working) return;
+        const targets = state.queue.filter((item) => item.status === 'waiting');
+        if (targets.length === 0) return;
+
+        state.working = true;
+        refresh();
+        for (const item of targets) {
+            item.status = 'working';
+            item.reason = '';
+            updateRow(item);
+            refresh();
+            try {
+                const result = await decryptItem(item.file);
+                item.url = URL.createObjectURL(result.blob);
+                item.outName = result.name || (baseName(item.name) + (result.ext ? '.' + result.ext : ''));
+                item.status = 'done';
+            } catch (err) {
+                item.status = 'failed';
+                item.reason = (err && err.message) ? err.message : '解码失败';
+            }
+            updateRow(item);
+        }
+        state.working = false;
+        refresh();
+    }
+
+    /* ----------
+       拖拽与选择（整页都接收拖入，实际入队统一走 window 级 drop）
+       ---------- */
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fileInput.click();
+        }
+    });
+    dropZone.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragDepth += 1;
+        dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragover', (e) => e.preventDefault());
+    dropZone.addEventListener('dragleave', () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) dropZone.classList.remove('dragover');
+    });
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        dropZone.classList.remove('dragover');
+    });
+
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        dropZone.classList.remove('dragover');
+        addFiles(e.dataTransfer ? e.dataTransfer.files : []);
+    });
+
+    fileInput.addEventListener('change', () => {
+        addFiles(fileInput.files);
+        fileInput.value = '';
+    });
+
+    btnDecode.addEventListener('click', startDecode);
+    btnClear.addEventListener('click', clearAll);
+
+    /* ----------
+       读取首页暂存的文件（handoff.js 已就绪时）
+       ---------- */
+
+    if (window.Decodio.handoff) {
+        Decodio.handoff.consume()
+            .then((files) => {
+                if (files && files.length) addFiles(files);
+            })
+            .catch(() => {});
+    }
+})();

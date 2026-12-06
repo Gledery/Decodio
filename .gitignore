@@ -3,3 +3,6 @@
 /docs/dev
 Thumbs.db
 .DS_Store
+
+# 保真校验工具，仅本地使用
+kgm-decoder-windows-amd64.exe

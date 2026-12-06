@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>更新日志 — Decodio</title>
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/base.css">
+    <!--
+      更新日志页：版本数据在 js/changelog.js，本页只负责骨架与样式
+      许可：GPL-3.0，与主项目一致
+    -->
+    <style>
+    :root { --shell-width: 1080px; }
+
+    /* =========================================
+       主容器：整块玻璃长卡
+       ========================================= */
+    .changelog-main {
+        width: calc(var(--shell-width) + 64px);
+        max-width: 94%;
+        margin: 32px auto 60px;
+        display: flex;
+        flex-direction: column;
+        background-color: var(--bg-primary);
+        backdrop-filter: saturate(var(--saturation-amount)) blur(var(--blur-amount));
+        -webkit-backdrop-filter: saturate(var(--saturation-amount)) blur(var(--blur-amount));
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-xl), var(--glass-edge-glow);
+        border: var(--border-glass);
+        opacity: 0;
+        animation: enter-fade-up var(--time-slow) var(--easing-enter) forwards;
+    }
+
+    .changelog-hero {
+        text-align: center;
+        margin: 30px auto 0;
+        max-width: 900px;
+        padding: 30px;
+        opacity: 0;
+        transform: translateY(40px);
+        transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.4, 1), transform 0.8s cubic-bezier(0.2, 0.8, 0.4, 1);
+    }
+
+    .changelog-hero.animate-in {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .changelog-hero h1 {
+        font-size: 34px;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 15px;
+    }
+
+    .changelog-hero p {
+        font-size: 15px;
+        line-height: 2;
+        color: var(--text-secondary);
+    }
+
+    .changelog-hero p strong {
+        color: var(--accent-color);
+    }
+
+    /* =========================================
+       内容区：侧栏 + 版本卡列表
+       ========================================= */
+    .changelog-content {
+        width: calc(97% - 80px);
+        max-width: 1600px;
+        margin: 40px auto;
+    }
+
+    .changelog-body {
+        display: flex;
+        gap: 30px;
+    }
+
+    .changelog-sidebar {
+        width: 160px;
+        flex-shrink: 0;
+        position: sticky;
+        top: 24px;
+        max-height: calc(100vh - 120px);
+        overflow-y: auto;
+        scrollbar-width: none;
+        overscroll-behavior: contain;
+        padding: 12px 18px;
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border-surface);
+        box-shadow: var(--shadow-inset);
+        background: var(--bg-secondary);
+    }
+
+    .changelog-sidebar::-webkit-scrollbar { display: none; }
+
+    .sidebar-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 12px;
+        border-radius: 14px;
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--text-primary);
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color var(--time-fast) ease;
+    }
+
+    .sidebar-item:hover { background: var(--bg-hover); }
+    .sidebar-item.active {
+        background: var(--bg-active);
+        font-weight: 600;
+    }
+
+    .sidebar-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .sidebar-dot[data-level="major"] { background: var(--level-major); }
+    .sidebar-dot[data-level="minor"] { background: var(--level-minor); }
+    .sidebar-dot[data-level="patch"] { background: var(--level-patch); }
+
+    .changelog-versions {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .version-card {
+        margin-bottom: 12px;
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        border: 1px solid var(--border-surface);
+        background: var(--bg-secondary);
+        border-left: 5px solid var(--divider-color);
+        transition: box-shadow var(--time-fast) ease;
+    }
+
+    .version-card:hover { box-shadow: var(--shadow-md); }
+
+    .version-card.highlight {
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 30%, transparent);
+    }
+
+    .version-card[data-level="major"] { border-left-color: var(--level-major); }
+    .version-card[data-level="minor"] { border-left-color: var(--level-minor); }
+    .version-card[data-level="patch"] { border-left-color: var(--level-patch); }
+
+    .version-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 24px;
+    }
+
+    .version-badge {
+        font-weight: 700;
+        font-size: 17px;
+        color: var(--text-primary);
+        flex-shrink: 0;
+    }
+
+    .version-date {
+        font-size: 15px;
+        color: var(--text-secondary);
+        flex-shrink: 0;
+    }
+
+    .version-body-inner {
+        padding: 0 24px 18px 29px;
+    }
+
+    .change-item {
+        padding: 7px 0;
+        border-bottom: 1px solid var(--divider-color);
+        font-size: 16px;
+        line-height: 1.7;
+        color: var(--text-primary);
+    }
+
+    .change-item:last-child { border-bottom: none; }
+
+    @media (max-width: 768px) {
+        .changelog-hero { padding: 20px 16px; }
+        .changelog-hero h1 { font-size: 26px; }
+        .changelog-content { width: calc(100% - 40px); margin: 20px auto; }
+        .version-header { padding: 14px 18px; gap: 10px; }
+        .version-badge { font-size: 16px; }
+        .version-date { font-size: 14px; }
+        .version-body-inner { padding: 0 18px 14px 23px; }
+        .change-item { font-size: 15px; }
+    }
+
+    @media (max-width: 540px) {
+        .changelog-hero h1 { font-size: 24px; }
+        .changelog-content { width: calc(100% - 20px); margin: 15px auto; }
+        .version-header { padding: 12px 14px; gap: 8px; }
+        .version-body-inner { padding: 0 14px 12px 19px; }
+        .change-item { font-size: 14px; }
+        .changelog-sidebar { display: none; }
+        .changelog-body { gap: 0; }
+    }
+    </style>
+</head>
+<body>
+    <!-- 壁纸层 -->
+    <div class="wallpaper-layer" aria-hidden="true">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a class="brand" href="index.html" aria-label="返回 Decodio 首页">
+                <svg class="brand-logo" viewBox="0 0 88 88" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="brand-grad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stop-color="#5b6ee1"/>
+                            <stop offset="1" stop-color="#8b5cf6"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="6" y="6" width="76" height="76" rx="22" fill="url(#brand-grad)"/>
+                    <g fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M36 62V30l20-4v32"/>
+                        <circle cx="30" cy="62" r="6" fill="#ffffff" stroke="none"/>
+                        <circle cx="50" cy="58" r="6" fill="#ffffff" stroke="none"/>
+                    </g>
+                </svg>
+                <span class="brand-name">Decodio</span>
+            </a>
+            <span class="crumb-divider" aria-hidden="true"></span>
+            <span class="crumb">更新日志</span>
+            <nav class="site-nav" aria-label="页面导航">
+                <a class="nav-link" href="changelog.html" aria-current="page">更新日志</a>
+                <a class="nav-link" href="index.html#about">关于</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="changelog-main">
+        <section class="changelog-hero" id="changelog-hero">
+            <h1>更新日志</h1>
+            <p>
+                <strong>X.0.0</strong>：全局级调整，设计方向或底层架构的根本性变更<br>
+                <strong>X.X.0</strong>：系统级调整，包括新增功能模块、整体重写某个页面或核心系统<br>
+                <strong>X.X.X</strong>：组件级调整，单组件或页面改动、Bug 修复、性能优化、局部重构
+            </p>
+        </section>
+
+        <div class="changelog-content">
+            <div class="changelog-body">
+                <nav class="changelog-sidebar" id="sidebar" aria-label="版本导航"></nav>
+                <div class="changelog-versions" id="version-list"></div>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/changelog.js"></script>
+</body>
+</html>
