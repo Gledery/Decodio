@@ -6,3 +6,6 @@ Thumbs.db
 
 # 保真校验工具，仅本地使用
 kgm-decoder-windows-amd64.exe
+
+# 上游数据文件与测试向量，仅本地使用
+/tools/samples/
