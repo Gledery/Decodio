@@ -1,7 +1,7 @@
 /* =========================================
    unlock.js — 音乐解锁工作台：队列与交互
    —— 职责：文件入队与校验（等待 / 超限 / 格式）/ 队列渲染与状态更新
-            / 开始解码 / 移除与清空 / 读取首页暂存的文件
+            / 开始解码 / 批量下载完成文件 / 移除与清空 / 读取首页暂存的文件
    —— 解码走 DecodioCore.decrypt(file)（js/decoder.js），约定返回
       { blob, ext, name }；完成态文件自动可下载
    —— 加载顺序：unlock.html 中先加载 key-tables.js / decoder.js / handoff.js，
@@ -36,6 +36,7 @@ window.Decodio = window.Decodio || { state: {} };
     const dropZone = document.getElementById('drop-zone');
     const fileInput = document.getElementById('file-input');
     const btnDecode = document.getElementById('btn-decode');
+    const btnDownloadAll = document.getElementById('btn-download-all');
     const btnClear = document.getElementById('btn-clear');
 
     let dragDepth = 0;
@@ -246,9 +247,28 @@ window.Decodio = window.Decodio || { state: {} };
         queueEl.hidden = state.queue.length === 0;
         actionsEl.hidden = state.queue.length === 0;
         const waiting = state.queue.filter((item) => item.status === 'waiting').length;
+        const done = state.queue.filter((item) => item.status === 'done').length;
         btnDecode.disabled = state.working || waiting === 0;
         btnClear.disabled = state.working || state.queue.length === 0;
+        btnDownloadAll.disabled = done === 0;
         summaryEl.textContent = buildSummary(state.queue);
+    }
+
+    /* ----------
+       批量下载
+       ---------- */
+
+    // 逐个触发保存，间隔触发避免浏览器拦下连续下载
+    function downloadAll() {
+        const done = Decodio.state.unlock.queue.filter((item) => item.status === 'done');
+        done.forEach((item, index) => {
+            setTimeout(() => {
+                const a = document.createElement('a');
+                a.href = item.url;
+                a.download = item.outName;
+                a.click();
+            }, index * 300);
+        });
     }
 
     /* ----------
@@ -285,6 +305,7 @@ window.Decodio = window.Decodio || { state: {} };
                 item.reason = (err && err.message) ? err.message : '解码失败';
             }
             updateRow(item);
+            refresh();
         }
         state.working = false;
         refresh();
@@ -331,6 +352,7 @@ window.Decodio = window.Decodio || { state: {} };
     });
 
     btnDecode.addEventListener('click', startDecode);
+    btnDownloadAll.addEventListener('click', downloadAll);
     btnClear.addEventListener('click', clearAll);
 
     /* ----------
