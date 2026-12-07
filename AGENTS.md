@@ -28,6 +28,7 @@
 ### 参考资源
 
 - **unlock-music**（MIT，算法参考）：GitHub 原仓已下架，镜像在 [Gitee](https://gitee.com/ix64/unlock-music) / [GitLab](https://gitlab.com/ix64/unlock-music)
+- **PhasWer-Site 图片转换工具**（本地 `Documents\GitHub\PhasWer-Site`）：**好用的通用功能模式**参考源——页内预览、批量下载、打包下载这类能力的实现可参考（功能逻辑是维护者自己的思考）；**图片转换功能本身不迁移、不做图片工具页**；外观与交互年久失修且多为 AI 代做，**不参考**
 - **VERT**（架构参考，AGPL-3.0）：[VERT-sh/VERT](https://github.com/VERT-sh/VERT)，ffmpeg.wasm + magick.wasm + pandoc.wasm
 - **保真校验**：用维护者手上的 `kgm-decoder-windows-amd64.exe` 对真实样本逐字节对比（需要维护者提供 exe + 加密样本文件）
 
@@ -53,6 +54,7 @@
 - **尊重 `prefers-reduced-motion`**：新增持续型动画（脉冲、循环 keyframes）时确认在 reduced-motion 下也被关掉
 - **入场动画**：CSS `@starting-style` 为主，滚动触发用 IntersectionObserver（老内核回退）。不要用 `setTimeout` 人工延迟防鬼畜
 - **实际视觉效果由人类检查**：改完界面后不要自行开浏览器 Agent、自动化截图去验收渲染效果，代码层自查（语法、引用、诊断）照常做
+- **UI 改动参照设计 skill 库**：impeccable（防 AI 感清单、craft floor）为主参照；apple-design（Apple 式界面与流体动效）、emil-design-eng（UI 打磨与动效决策）、make-interfaces-feel-better（微交互质感）、uicraft（生产级 web UI 与可访问性）、animate / find-animation-opportunities / improve-animations / animation-vocabulary（动效设计、审计与术语反查）按需取用——这套是 UI 工作的常规参照，不是一次性流程
 
 ---
 
@@ -93,14 +95,3 @@
 ## 6. 设计语言双向同步
 
 视觉语言（毛玻璃、动态光斑、Kaomoji 彩蛋、按压手感）继承自 [frostart](https://github.com/Gledery/frostart) / [PhasWer-Site](https://github.com/Gledery/PhasWer-Site)，两边互相搬。改一边的交互范式时要考虑是否该同步到另一边
-
----
-
-## 当前进度
-
-- [x] 方案讨论与全部确认（路线 / 命名 / 许可证 / 自用定位）
-- [x] 仓库建立 + Publish + 初始化 commit（许可证、.gitignore、README、本文档）
-- [x] 解码核心 JS（kgm / vpr → mp3 / flac）
-- [x] UI 页面（index 卡片导航 + 解锁工具页）
-- [ ] exe 保真校验
-- [ ] 打磨（深浅色 / Kaomoji / 空态）
