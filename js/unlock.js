@@ -1,9 +1,9 @@
 /* =========================================
    unlock.js — 音乐解锁工作台：队列与交互
    —— 职责：文件入队与校验（等待 / 超限 / 格式）/ 队列渲染与状态更新
-            / 开始解码 / 批量下载完成文件 / 移除与清空 / 读取首页暂存的文件
+            / 开始解码 / 批量下载与 ZIP 打包下载 / 移除与清空 / 读取首页暂存的文件
    —— 解码走 DecodioCore.decrypt(file)（js/decoder.js），约定返回
-      { blob, ext, name }；完成态文件自动可下载
+      { blob, ext, name }；完成态文件自动可下载，blob 引用留给打包下载
    —— 加载顺序：unlock.html 中先加载 key-tables.js / decoder.js / handoff.js，
       最后加载本文件
    —— 全局状态收拢在 Decodio.state，不新增裸全局变量
@@ -28,7 +28,7 @@ window.Decodio = window.Decodio || { state: {} };
         toobig: '超过 64 MiB'
     };
 
-    Decodio.state.unlock = { queue: [], seq: 0, working: false };
+    Decodio.state.unlock = { queue: [], seq: 0, working: false, zipping: false };
 
     const queueEl = document.getElementById('file-queue');
     const actionsEl = document.getElementById('workbench-actions');
@@ -37,6 +37,7 @@ window.Decodio = window.Decodio || { state: {} };
     const fileInput = document.getElementById('file-input');
     const btnDecode = document.getElementById('btn-decode');
     const btnDownloadAll = document.getElementById('btn-download-all');
+    const btnZip = document.getElementById('btn-zip');
     const btnClear = document.getElementById('btn-clear');
 
     let dragDepth = 0;
@@ -191,6 +192,7 @@ window.Decodio = window.Decodio || { state: {} };
                 ext: ext,
                 status: 'waiting',
                 reason: '',
+                blob: null,
                 url: '',
                 outName: '',
                 el: null
@@ -248,9 +250,11 @@ window.Decodio = window.Decodio || { state: {} };
         actionsEl.hidden = state.queue.length === 0;
         const waiting = state.queue.filter((item) => item.status === 'waiting').length;
         const done = state.queue.filter((item) => item.status === 'done').length;
-        btnDecode.disabled = state.working || waiting === 0;
-        btnClear.disabled = state.working || state.queue.length === 0;
-        btnDownloadAll.disabled = done === 0;
+        const busy = state.working || state.zipping;
+        btnDecode.disabled = busy || waiting === 0;
+        btnClear.disabled = busy || state.queue.length === 0;
+        btnDownloadAll.disabled = state.zipping || done === 0;
+        btnZip.disabled = busy || done === 0;
         summaryEl.textContent = buildSummary(state.queue);
     }
 
@@ -260,7 +264,9 @@ window.Decodio = window.Decodio || { state: {} };
 
     // 逐个触发保存，间隔触发避免浏览器拦下连续下载
     function downloadAll() {
-        const done = Decodio.state.unlock.queue.filter((item) => item.status === 'done');
+        const done = Decodio.state.unlock.queue.filter(
+            (item) => item.status === 'done' && item.url
+        );
         done.forEach((item, index) => {
             setTimeout(() => {
                 const a = document.createElement('a');
@@ -269,6 +275,62 @@ window.Decodio = window.Decodio || { state: {} };
                 a.click();
             }, index * 300);
         });
+    }
+
+    /* ----------
+       打包下载
+       ---------- */
+
+    // ZIP 内同名文件加序号，避免后写覆盖先写
+    function uniqueName(name, used) {
+        if (!used.has(name)) {
+            used.add(name);
+            return name;
+        }
+        const dot = name.lastIndexOf('.');
+        const base = dot === -1 ? name : name.slice(0, dot);
+        const ext = dot === -1 ? '' : name.slice(dot);
+        let n = 2;
+        while (used.has(base + '-' + n + ext)) n += 1;
+        const finalName = base + '-' + n + ext;
+        used.add(finalName);
+        return finalName;
+    }
+
+    async function zipDownload() {
+        const state = Decodio.state.unlock;
+        if (state.zipping) return;
+        const done = state.queue.filter((item) => item.status === 'done');
+        if (done.length === 0) return;
+
+        state.zipping = true;
+        let zipError = '';
+        const label = btnZip.querySelector('span');
+        label.textContent = '打包中';
+        refresh();
+        try {
+            const used = new Set();
+            const entries = done.map((item) => ({ name: uniqueName(item.outName, used), blob: item.blob }));
+            const zipBlob = await window.DecodioZip.build(entries, (cur, total) => {
+                label.textContent = '打包中 ' + cur + '/' + total;
+            });
+            const url = URL.createObjectURL(zipBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Decodio-unlocked.zip';
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+            label.textContent = '打包下载';
+        } catch (err) {
+            zipError = (err && err.message) ? err.message : '未知原因';
+            console.warn('打包下载失败：', err);
+            label.textContent = '打包失败';
+            setTimeout(() => { label.textContent = '打包下载'; }, 1500);
+        } finally {
+            state.zipping = false;
+            refresh();
+            if (zipError) summaryEl.textContent = '打包失败：' + zipError;
+        }
     }
 
     /* ----------
@@ -297,6 +359,7 @@ window.Decodio = window.Decodio || { state: {} };
             refresh();
             try {
                 const result = await decryptItem(item.file);
+                item.blob = result.blob;
                 item.url = URL.createObjectURL(result.blob);
                 item.outName = result.name || (baseName(item.name) + (result.ext ? '.' + result.ext : ''));
                 item.status = 'done';
@@ -353,6 +416,7 @@ window.Decodio = window.Decodio || { state: {} };
 
     btnDecode.addEventListener('click', startDecode);
     btnDownloadAll.addEventListener('click', downloadAll);
+    btnZip.addEventListener('click', zipDownload);
     btnClear.addEventListener('click', clearAll);
 
     /* ----------
