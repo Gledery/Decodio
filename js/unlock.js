@@ -1,9 +1,10 @@
 /* =========================================
    unlock.js — 音乐解锁工作台：队列与交互
    —— 职责：文件入队与校验（等待 / 超限 / 格式）/ 队列渲染与状态更新
-            / 开始解码 / 批量下载与 ZIP 打包下载 / 移除与清空 / 读取首页暂存的文件
+            / 开始解码 / 批量下载 / ZIP 打包下载 / 页内试听（单一播放源）
+            / 移除与清空 / 读取首页暂存的文件
    —— 解码走 DecodioCore.decrypt(file)（js/decoder.js），约定返回
-      { blob, ext, name }；完成态文件自动可下载，blob 引用留给打包下载
+      { blob, ext, name }；完成态文件可试听 / 下载 / 打包（blob 引用全程复用）
    —— 加载顺序：unlock.html 中先加载 key-tables.js / decoder.js / handoff.js，
       最后加载本文件
    —— 全局状态收拢在 Decodio.state，不新增裸全局变量
@@ -28,7 +29,15 @@ window.Decodio = window.Decodio || { state: {} };
         toobig: '超过 64 MiB'
     };
 
-    Decodio.state.unlock = { queue: [], seq: 0, working: false, zipping: false };
+    Decodio.state.unlock = {
+        queue: [],
+        seq: 0,
+        working: false,
+        zipping: false,
+        playingId: null,
+        player: new Audio()
+    };
+    Decodio.state.unlock.player.addEventListener('ended', () => stopPlayback());
 
     const queueEl = document.getElementById('file-queue');
     const actionsEl = document.getElementById('workbench-actions');
@@ -131,6 +140,22 @@ window.Decodio = window.Decodio || { state: {} };
         );
         download.appendChild(dlIcon);
 
+        const play = el('button', 'file-btn file-play');
+        play.type = 'button';
+        play.title = '试听';
+        play.hidden = true;
+        // Lucide "play"
+        const playIcon = svgEl('svg', { 'class': 'icon icon-play', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+        playIcon.append(svgEl('polygon', { points: '6 3 20 12 6 21 6 3' }));
+        // Lucide "pause"
+        const pauseIcon = svgEl('svg', { 'class': 'icon icon-pause', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+        pauseIcon.append(
+            svgEl('rect', { x: '14', y: '4', width: '4', height: '16', rx: '1' }),
+            svgEl('rect', { x: '6', y: '4', width: '4', height: '16', rx: '1' })
+        );
+        play.append(playIcon, pauseIcon);
+        play.addEventListener('click', () => togglePlay(item));
+
         const remove = el('button', 'file-btn file-remove');
         remove.type = 'button';
         remove.title = '移除';
@@ -144,7 +169,7 @@ window.Decodio = window.Decodio || { state: {} };
         remove.appendChild(xIcon);
         remove.addEventListener('click', () => removeItem(item));
 
-        row.append(badge, download, remove);
+        row.append(badge, play, download, remove);
         item.el = row;
         updateRow(item);
         return row;
@@ -158,6 +183,12 @@ window.Decodio = window.Decodio || { state: {} };
 
         const reason = row.querySelector('.file-reason');
         reason.textContent = item.reason ? '· ' + item.reason : '';
+
+        const playing = Decodio.state.unlock.playingId === item.id;
+        row.classList.toggle('is-playing', playing);
+        const play = row.querySelector('.file-play');
+        play.hidden = item.status !== 'done';
+        play.setAttribute('aria-label', (playing ? '停止试听 ' : '试听 ') + item.name);
 
         const download = row.querySelector('.file-download');
         if (item.status === 'done') {
@@ -211,6 +242,7 @@ window.Decodio = window.Decodio || { state: {} };
     }
 
     function removeItem(item) {
+        if (Decodio.state.unlock.playingId === item.id) stopPlayback();
         if (item.url) URL.revokeObjectURL(item.url);
         const queue = Decodio.state.unlock.queue;
         const index = queue.indexOf(item);
@@ -220,12 +252,39 @@ window.Decodio = window.Decodio || { state: {} };
     }
 
     function clearAll() {
+        stopPlayback();
         for (const item of Decodio.state.unlock.queue) {
             if (item.url) URL.revokeObjectURL(item.url);
             if (item.el) item.el.remove();
         }
         Decodio.state.unlock.queue.length = 0;
         refresh();
+    }
+
+    /* ----------
+       页内试听：单一播放源，切歌即切换，停止即复位
+       ---------- */
+
+    function togglePlay(item) {
+        const state = Decodio.state.unlock;
+        if (state.playingId === item.id) {
+            stopPlayback();
+            return;
+        }
+        stopPlayback();
+        state.player.src = item.url;
+        state.player.play().catch(() => stopPlayback());
+        state.playingId = item.id;
+        updateRow(item);
+    }
+
+    function stopPlayback() {
+        const state = Decodio.state.unlock;
+        if (state.playingId === null) return;
+        const prev = state.queue.find((candidate) => candidate.id === state.playingId);
+        state.player.pause();
+        state.playingId = null;
+        if (prev) updateRow(prev);
     }
 
     /* ----------

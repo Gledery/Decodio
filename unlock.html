@@ -195,6 +195,8 @@
         border: 1px solid var(--border-surface);
         box-shadow: var(--shadow-sm);
         animation: enter-fade-up var(--time-normal) var(--easing-enter) backwards;
+        transition: background-color var(--time-fast) var(--easing-standard),
+                    border-color var(--time-fast) var(--easing-standard);
     }
 
     .file-item > .icon {
@@ -283,7 +285,40 @@
         display: none;
     }
 
+    .file-play .icon-pause {
+        display: none;
+    }
+
+    .file-item.is-playing {
+        background: color-mix(in srgb, var(--accent-color) 5%, var(--bg-secondary));
+        border-color: color-mix(in srgb, var(--accent-color) 28%, transparent);
+    }
+
+    .file-item.is-playing .icon-pause {
+        display: block;
+    }
+
+    .file-item.is-playing .icon-play {
+        display: none;
+    }
+
+    .file-item.is-playing .file-play {
+        color: var(--accent-color);
+        background: color-mix(in srgb, var(--accent-color) 10%, transparent);
+    }
+
     @media (hover: hover) {
+        .file-item:hover {
+            border-color: color-mix(in srgb, var(--accent-color) 18%, var(--border-surface));
+            background: color-mix(in srgb, var(--accent-color) 3%, var(--bg-secondary));
+        }
+
+        .file-play:hover {
+            background: color-mix(in srgb, var(--accent-color) 10%, transparent);
+            color: var(--accent-color);
+            transform: scale(1.08);
+        }
+
         .file-download:hover {
             background: color-mix(in srgb, var(--accent-color) 10%, transparent);
             color: var(--accent-color);
