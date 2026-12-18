@@ -258,6 +258,7 @@ window.Decodio = window.Decodio || { state: {} };
 
     function addFiles(fileList) {
         let added = false;
+        let batchIndex = 0;
         for (const file of fileList) {
             const dup = Decodio.state.unlock.queue.some(
                 (item) => item.name === file.name && item.size === file.size
@@ -285,7 +286,11 @@ window.Decodio = window.Decodio || { state: {} };
                 item.reason = '仅支持 kgm / kgma / vpr';
             }
             Decodio.state.unlock.queue.push(item);
-            queueEl.appendChild(buildRow(item));
+            // 同批入场的行按 40ms 波次上浮，封顶 480ms（reduced-motion 下 CSS 归零）
+            const row = buildRow(item);
+            row.style.setProperty('--enter-delay', Math.min(batchIndex * 40, 480) + 'ms');
+            queueEl.appendChild(row);
+            batchIndex += 1;
             added = true;
         }
         if (added) refresh();
