@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Decodio — 浏览器格式转换工具集</title>
+    <title>Decodio — 本地格式转换工具集</title>
     <link rel="stylesheet" href="css/tokens.css">
     <link rel="stylesheet" href="css/base.css">
     <!--
@@ -458,7 +458,7 @@
                     <div class="entry-title-row">
                         <span class="entry-title">音乐解锁</span>
                     </div>
-                    <p class="entry-desc">酷狗加密音频本地还原，文件不离开浏览器</p>
+                    <p class="entry-desc">把酷狗加密音频还原成 mp3 / flac，文件全程不上传</p>
                 </div>
             </div>
             <div class="entry-formats" aria-label="支持的格式">
@@ -471,7 +471,7 @@
             </div>
             <p class="entry-hint">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
-                <span id="entry-hint-text">拖入加密音频，自动进入解码台</span>
+                <span id="entry-hint-text">拖入文件</span>
             </p>
         </a>
 
@@ -503,12 +503,7 @@
                             <strong class="about-name">Decodio</strong>
                             <span class="about-version">v0.1.0</span>
                         </div>
-                        <p class="about-desc">浏览器格式转换工具集，纯前端实现，文件不出本机</p>
-                        <div class="about-meta">
-                            <span class="about-tag">纯浏览器解码</span>
-                            <span class="about-tag">零后端</span>
-                            <span class="about-tag">file:// 双击可用</span>
-                        </div>
+                        <p class="about-desc">在本地完成音频解密，文件不会离开你的电脑</p>
                         <p class="about-note">开源项目 · 欢迎 Fork 与二创（受 <a class="about-inline-link" href="LICENSE">GPL-3.0</a> 协议保护，详见 LICENSE）</p>
                         <div class="about-links">
                             <a class="about-link-btn" href="https://github.com/Gledery/Decodio" target="_blank" rel="noopener" title="在 GitHub 查看">
@@ -570,7 +565,7 @@
 
         const card = document.getElementById('unlock-entry');
         const hintText = document.getElementById('entry-hint-text');
-        const HINT_IDLE = '拖入加密音频，自动进入解码台';
+        const HINT_IDLE = '拖入文件';
         let staging = false;
         let dragDepth = 0;
 
@@ -593,7 +588,7 @@
             // 暂存可用才写入；不可用（Firefox file://）直接普通跳转
             if (window.Decodio.handoff && await window.Decodio.handoff.available()) {
                 card.classList.add('is-staging');
-                hintText.textContent = '已接收 ' + files.length + ' 个文件，正在打开解码台…';
+                hintText.textContent = '已接收 ' + files.length + ' 个文件，正在打开音乐解锁…';
                 try {
                     await window.Decodio.handoff.stage(files);
                 } catch (err) {
