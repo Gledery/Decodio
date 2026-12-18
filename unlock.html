@@ -111,6 +111,13 @@
         gap: 10px;
         flex-wrap: wrap;
         margin: 18px 0 14px;
+        transition: opacity var(--time-normal) var(--easing-enter),
+                    transform var(--time-normal) var(--easing-enter);
+    }
+
+    /* 完成态入场桥接：从 hidden 亮出时以起始帧过渡进场，老内核忽略 = 直接显示 */
+    @starting-style {
+        .workbench-actions { opacity: 0; transform: translateY(8px); }
     }
 
     .workbench-actions[hidden] {
@@ -118,7 +125,8 @@
     }
 
     .queue-summary {
-        margin-right: auto;
+        /* 独占一行：状态文字变长只影响自己，按钮行位置稳定不跳 */
+        flex: 1 1 100%;
         font-size: 12.5px;
         color: var(--text-muted);
     }
@@ -180,6 +188,12 @@
         flex-direction: column;
         gap: 8px;
         position: relative;
+        transition: opacity var(--time-fast) var(--easing-standard);
+    }
+
+    /* 清空 = 整列一起淡出（维护者拍板：大队列逐行波次太吓人） */
+    .file-queue.is-clearing {
+        opacity: 0;
     }
 
     .file-queue[hidden] {
@@ -196,7 +210,6 @@
         border: 1px solid var(--border-surface);
         box-shadow: var(--shadow-sm);
         animation: enter-fade-up var(--time-normal) var(--easing-enter) backwards;
-        animation-delay: var(--enter-delay, 0ms);
         transition: background-color var(--time-fast) var(--easing-standard),
                     border-color var(--time-fast) var(--easing-standard),
                     transform var(--time-normal) var(--easing-standard);
@@ -293,7 +306,12 @@
         flex-shrink: 0;
         transition: background-color var(--time-fast) var(--easing-standard),
                     color var(--time-fast) var(--easing-standard),
-                    transform var(--time-fast) var(--easing-elastic);
+                    transform var(--time-fast) var(--easing-elastic),
+                    opacity var(--time-fast) var(--easing-standard);
+    }
+
+    @starting-style {
+        .file-btn:not([hidden]) { opacity: 0; transform: scale(0.8); }
     }
 
     .file-btn .icon {
@@ -362,11 +380,6 @@
     @media (max-width: 640px) {
         .unlock-page { padding: 28px 20px 48px; }
         .drop-zone { min-height: 200px; padding: 32px 16px; }
-        .queue-summary { width: 100%; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .file-item { animation-delay: 0ms; }
     }
     </style>
 </head>

@@ -258,7 +258,6 @@ window.Decodio = window.Decodio || { state: {} };
 
     function addFiles(fileList) {
         let added = false;
-        let batchIndex = 0;
         for (const file of fileList) {
             const dup = Decodio.state.unlock.queue.some(
                 (item) => item.name === file.name && item.size === file.size
@@ -286,11 +285,7 @@ window.Decodio = window.Decodio || { state: {} };
                 item.reason = '仅支持 kgm / kgma / vpr';
             }
             Decodio.state.unlock.queue.push(item);
-            // 同批入场的行按 40ms 波次上浮，封顶 480ms（reduced-motion 下 CSS 归零）
-            const row = buildRow(item);
-            row.style.setProperty('--enter-delay', Math.min(batchIndex * 40, 480) + 'ms');
-            queueEl.appendChild(row);
-            batchIndex += 1;
+            queueEl.appendChild(buildRow(item));
             added = true;
         }
         if (added) refresh();
@@ -310,9 +305,21 @@ window.Decodio = window.Decodio || { state: {} };
         stopPlayback();
         const queue = Decodio.state.unlock.queue;
         const rows = queue.map((item) => item.el).filter(Boolean);
-        rows.forEach((row, i) => setTimeout(() => animateRowOut(row), i * 24));
         queue.forEach((item) => { if (item.url) URL.revokeObjectURL(item.url); });
         queue.length = 0;
+        // 清空不逐行波次：整列一起淡出后统一移除（reduced-motion 直接清）
+        if (!rows.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            rows.forEach((row) => row.remove());
+            refresh();
+            return;
+        }
+        const doomed = new Set(rows);
+        queueEl.classList.add('is-clearing');
+        setTimeout(() => {
+            doomed.forEach((row) => row.remove());
+            queueEl.classList.remove('is-clearing');
+            refresh();
+        }, 220);
         refresh();
     }
 
@@ -361,7 +368,8 @@ window.Decodio = window.Decodio || { state: {} };
     function refresh() {
         const state = Decodio.state.unlock;
         const leaving = queueEl.querySelector('.file-item.is-leaving');
-        queueEl.hidden = state.queue.length === 0 && !leaving;
+        const clearing = queueEl.classList.contains('is-clearing');
+        queueEl.hidden = state.queue.length === 0 && !leaving && !clearing;
         actionsEl.hidden = state.queue.length === 0;
         const waiting = state.queue.filter((item) => item.status === 'waiting').length;
         const done = state.queue.filter((item) => item.status === 'done').length;
