@@ -180,6 +180,7 @@ window.Decodio = window.Decodio || { state: {} };
         const badge = row.querySelector('.file-badge');
         badge.dataset.status = item.status;
         badge.textContent = STATUS_TEXT[item.status];
+        row.dataset.status = item.status;
 
         const reason = row.querySelector('.file-reason');
         reason.textContent = item.reason ? '· ' + item.reason : '';

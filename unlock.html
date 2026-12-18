@@ -209,10 +209,16 @@
         background: var(--bg-secondary);
         border: 1px solid var(--border-surface);
         box-shadow: var(--shadow-sm);
+        position: relative;
         animation: enter-fade-up var(--time-normal) var(--easing-enter) backwards;
         transition: background-color var(--time-fast) var(--easing-standard),
                     border-color var(--time-fast) var(--easing-standard),
                     transform var(--time-normal) var(--easing-standard);
+    }
+
+    .file-item > * {
+        position: relative;
+        z-index: 1;
     }
 
     /* 行退场桥接：离场行脱流悬浮原地淡出，
@@ -295,6 +301,40 @@
         border-color: color-mix(in srgb, var(--danger-fg) 30%, transparent);
     }
 
+    /* 状态色从右下角抹入（手法搬自 frostart pack-download-card，方向反转）。
+       抹色画在伪元素上：hover 的底色变化盖不掉它，且 opacity 可平滑过渡 */
+    .file-item::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(315deg,
+            color-mix(in srgb, var(--wash-color, transparent) 14%, transparent),
+            transparent 60%);
+        opacity: var(--wash-opacity, 0);
+        transition: opacity var(--time-normal) var(--easing-standard);
+        pointer-events: none;
+    }
+
+    .file-item[data-status="done"] {
+        --wash-color: var(--success-1);
+        --wash-opacity: 1;
+        border-color: color-mix(in srgb, var(--success-1) 30%, transparent);
+    }
+
+    .file-item[data-status="working"] {
+        --wash-color: var(--accent-color);
+        --wash-opacity: 1;
+        border-color: color-mix(in srgb, var(--accent-color) 30%, transparent);
+    }
+
+    .file-item[data-status="failed"],
+    .file-item[data-status="toobig"] {
+        --wash-color: var(--danger-fg);
+        --wash-opacity: 1;
+        border-color: color-mix(in srgb, var(--danger-fg) 28%, transparent);
+    }
+
     .file-btn {
         display: inline-flex;
         align-items: center;
@@ -311,7 +351,7 @@
     }
 
     @starting-style {
-        .file-btn:not([hidden]) { opacity: 0; transform: scale(0.8); }
+        .file-btn { opacity: 0; transform: scale(0.8); }
     }
 
     .file-btn .icon {
