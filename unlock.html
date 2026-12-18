@@ -179,6 +179,7 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
+        position: relative;
     }
 
     .file-queue[hidden] {
@@ -196,7 +197,25 @@
         box-shadow: var(--shadow-sm);
         animation: enter-fade-up var(--time-normal) var(--easing-enter) backwards;
         transition: background-color var(--time-fast) var(--easing-standard),
-                    border-color var(--time-fast) var(--easing-standard);
+                    border-color var(--time-fast) var(--easing-standard),
+                    transform var(--time-normal) var(--easing-standard);
+    }
+
+    /* 行退场桥接：离场行脱流悬浮原地淡出，
+       补位行经 FLIP 从旧位置平滑滑到新位置；reduced-motion 下 JS 直接跳过动画 */
+    .file-item.is-leaving {
+        position: absolute;
+        left: 0;
+        right: 0;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    .file-item.is-fading {
+        opacity: 0;
+        transform: translateY(-24px);
+        transition: opacity var(--time-normal) var(--easing-standard),
+                    transform var(--time-normal) var(--easing-standard);
     }
 
     .file-item > .icon {

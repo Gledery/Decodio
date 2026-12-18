@@ -2,7 +2,7 @@
    unlock.js — 音乐解锁工作台：队列与交互
    —— 职责：文件入队与校验（等待 / 超限 / 格式）/ 队列渲染与状态更新
             / 开始解码 / 批量下载 / ZIP 打包下载 / 页内试听（单一播放源）
-            / 移除与清空 / 读取首页暂存的文件
+            / 行退场桥接动画 / 移除与清空 / 读取首页暂存的文件
    —— 解码走 DecodioCore.decrypt(file)（js/decoder.js），约定返回
       { blob, ext, name }；完成态文件可试听 / 下载 / 打包（blob 引用全程复用）
    —— 加载顺序：unlock.html 中先加载 key-tables.js / decoder.js / handoff.js，
@@ -203,6 +203,56 @@ window.Decodio = window.Decodio || { state: {} };
     }
 
     /* ----------
+       行退场桥接
+       离场行 absolute 脱流、悬浮原地淡出上滑，补位行用 FLIP 从旧位置平滑滑到新位置
+       ---------- */
+
+    function animateRowOut(row) {
+        if (row.dataset.leaving) return;
+        row.dataset.leaving = '1';
+        const finish = () => {
+            row.remove();
+            refresh();
+        };
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            finish();
+            return;
+        }
+
+        // 先测量再脱流：flex 容器里 absolute 子项的静态位置是容器顶部而非原位，
+        // 脱流后再读 offsetTop 会拿到错误坐标，行会瞬间跳到队列顶部
+        const rowTop = row.offsetTop;
+        const rowHeight = row.offsetHeight;
+        const siblings = Array.from(row.parentElement.children).filter(
+            (el) => el.classList.contains('file-item') && !el.classList.contains('is-leaving')
+        );
+        const index = siblings.indexOf(row);
+        const after = siblings.slice(index + 1);
+        const firstTop = new Map(after.map((el) => [el, el.offsetTop]));
+
+        row.classList.add('is-leaving');
+        row.style.top = rowTop + 'px';
+        row.style.height = rowHeight + 'px';
+
+        after.forEach((el) => {
+            el.style.transition = 'none';
+            const delta = firstTop.get(el) - el.offsetTop;
+            if (delta) el.style.transform = 'translateY(' + delta + 'px)';
+        });
+
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                after.forEach((el) => {
+                    el.style.transition = '';
+                    el.style.transform = '';
+                });
+                row.classList.add('is-fading');
+            });
+        });
+        setTimeout(finish, 300);
+    }
+
+    /* ----------
        入队与移除
        ---------- */
 
@@ -247,17 +297,17 @@ window.Decodio = window.Decodio || { state: {} };
         const queue = Decodio.state.unlock.queue;
         const index = queue.indexOf(item);
         if (index !== -1) queue.splice(index, 1);
-        if (item.el) item.el.remove();
+        if (item.el) animateRowOut(item.el);
         refresh();
     }
 
     function clearAll() {
         stopPlayback();
-        for (const item of Decodio.state.unlock.queue) {
-            if (item.url) URL.revokeObjectURL(item.url);
-            if (item.el) item.el.remove();
-        }
-        Decodio.state.unlock.queue.length = 0;
+        const queue = Decodio.state.unlock.queue;
+        const rows = queue.map((item) => item.el).filter(Boolean);
+        rows.forEach((row, i) => setTimeout(() => animateRowOut(row), i * 24));
+        queue.forEach((item) => { if (item.url) URL.revokeObjectURL(item.url); });
+        queue.length = 0;
         refresh();
     }
 
@@ -305,7 +355,8 @@ window.Decodio = window.Decodio || { state: {} };
 
     function refresh() {
         const state = Decodio.state.unlock;
-        queueEl.hidden = state.queue.length === 0;
+        const leaving = queueEl.querySelector('.file-item.is-leaving');
+        queueEl.hidden = state.queue.length === 0 && !leaving;
         actionsEl.hidden = state.queue.length === 0;
         const waiting = state.queue.filter((item) => item.status === 'waiting').length;
         const done = state.queue.filter((item) => item.status === 'done').length;
